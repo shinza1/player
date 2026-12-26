@@ -387,7 +387,7 @@ function watchShared() {
     const old = new Map(shared.map(t => [t.id, t]));
     shared = snap.docs.map(d => ({ id: d.id, ...d.data(), url: old.get(d.id)?.url }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    q('#ver').textContent = 'версия 12 · общих треков: ' + shared.length;
+    q('#ver').textContent = 'версия 14 · общих треков: ' + shared.length;
     window.render();
     prefetch();
   }, e => toast('общие треки не загрузились: ' + errText(e), 8000));
