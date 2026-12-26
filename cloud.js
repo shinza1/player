@@ -50,8 +50,8 @@ all('.js-auth').forEach(x => x.onclick = toggleAuth);
 function paintAuth() {
   const name = user && (user.displayName || user.email);
   inBtn.textContent = user ? 'выйти' : 'войти через Google';
-  all('#acct .js-auth').forEach(x => x.textContent = user ? name + ' · выйти' : 'войти через Google');
-  all('#v2h .js-auth').forEach(x => x.textContent = user ? 'выйти' : 'войти');
+  all('#acct .js-auth').forEach(x => x.textContent = user ? name + ' · Выйти' : 'Войти через Google');
+  all('#v2h .js-auth').forEach(x => x.textContent = user ? 'Выйти' : 'Войти');
   who.textContent = user ? name + (isAdmin() ? ' · модератор' : '') : 'Общая музыка';
 }
 
@@ -102,7 +102,7 @@ function item(t) {
     : el('div', { className: 'ph', textContent: '♪' });
   const info = el('div', { className: 'tx' }, el('div', { textContent: t.title }),
     el('div', { className: 'sm', textContent: t.artist + ' · ' + (t.size / 1048576).toFixed(1) + ' МБ · от ' + t.by
-      + (tab === 'mine' ? (t.status === 'approved' ? ' · ✅ одобрен' : ' · ⏳ на модерации') : '') }));
+      + (tab === 'mine' ? (t.status === 'approved' ? ' · одобрен' : ' · на модерации') : '') }));
   const btns = el('div', { className: 'bt' });
   const btn = (text, fn) => {
     const b = el('button', { textContent: text });
@@ -110,7 +110,7 @@ function item(t) {
     btns.append(b);
   };
   if (tab !== 'mine') btn('▶ слушать', b => listen(t, b));
-  if (tab === 'lib' && isAdmin()) btn('🗑', async () => { if (await remove(t)) show(tab); });
+  if (tab === 'lib' && isAdmin()) btn('удалить', async () => { if (await remove(t)) show(tab); });
   return el('div', { className: 'it' }, pic, info, btns);
 }
 
@@ -244,9 +244,9 @@ const genre = el('input', { type: 'text', placeholder: 'Жанр (поможет
 const coverFile = el('input', { type: 'file', accept: 'image/*', hidden: true });
 const check = el('input', { type: 'checkbox', checked: true });
 const hint = el('div', { className: 'sm' }), head = el('b');
-const loginBtn = el('button', { textContent: '🔑 войти через Google', onclick: toggleAuth });
+const loginBtn = el('button', { className: 'gbtn', textContent: 'войти через Google', onclick: toggleAuth });
 const addBox = el('div', { id: 'add' }, el('div', { className: 'box' }, head, pic,
-  el('button', { textContent: '🖼 выбрать обложку', onclick: () => coverFile.click() }), coverFile,
+  el('button', { textContent: 'выбрать обложку', onclick: () => coverFile.click() }), coverFile,
   title, artist, genre, el('label', {}, check, ' отправить на модерацию'), hint, loginBtn,
   el('button', { textContent: 'сохранить', className: 'go', onclick: () => finish(true) }),
   el('button', { textContent: 'пропустить все', onclick: () => { queue.length = 0; finish(false); } })));
@@ -298,7 +298,7 @@ function finish(save) {
 window.onAdded = t => { queue.push(t); nextAdd(); };
 
 // кнопка отправки для уже добавленных треков (в окне ✎)
-q('#mdl').before(el('button', { textContent: '📤 отправить на модерацию', onclick: () => {
+q('#mdl').before(el('button', { textContent: 'отправить на модерацию', onclick: () => {
   const t = ed;
   if (!t) return;
   if (!user) return toast('сначала войди через Google');
@@ -307,7 +307,7 @@ q('#mdl').before(el('button', { textContent: '📤 отправить на мо�
 } }));
 
 function sendForm() {
-  body.append(el('button', { textContent: '📤 выбрать музыку', onclick: () => { modal.classList.remove('on'); q('#fi').click(); } }),
+  body.append(el('button', { textContent: 'выбрать музыку', onclick: () => { modal.classList.remove('on'); q('#fi').click(); } }),
     el('div', { className: 'sm', textContent: 'Можно изменить название, автора и обложку перед отправкой. До 10 МБ.' }));
 }
 
@@ -334,7 +334,7 @@ function paintShared() {
     const info = el('div', {}, el('div', { className: 'tt', textContent: t.title }), el('div', { className: 'ar', textContent: t.artist }));
     info.style.minWidth = '0';
     const row = el('div', { className: 'tr shared' }, cov, info,
-      el('span', { className: 'du', textContent: fmt(t.dur) }), el('span', { textContent: loading.has(t.id) ? '⏳' : '🌍', title: 'из общей библиотеки' }));
+      el('span', { className: 'du', textContent: fmt(t.dur) }), el('span', { className: loading.has(t.id) ? 'mini bwait' : 'mini bglobe', title: 'из общей библиотеки' }));
     row.onclick = async () => {
       if (loading.has(t.id)) return;
       loading.add(t.id); window.render(); toast('загружаю «' + t.title + '»…', 8000);
@@ -354,7 +354,7 @@ function watchShared() {
     const old = new Map(shared.map(t => [t.id, t]));
     shared = snap.docs.map(d => ({ id: d.id, ...d.data(), url: old.get(d.id)?.url }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    q('#ver').textContent = 'версия 6 · общих треков: ' + shared.length;
+    q('#ver').textContent = 'версия 11 · общих треков: ' + shared.length;
     window.render();
   }, e => toast('общие треки не загрузились: ' + errText(e), 8000));
 }
@@ -408,7 +408,7 @@ async function showMod(name) {
   const tabBtn = (k, n) => el('button', { textContent: n, className: k === modTab ? 'on' : '', onclick: () => showMod(k) });
   const status = el('div', { textContent: 'Загружаю…' });
   modList.replaceChildren(
-    el('div', { className: 'row1' }, el('h2', { textContent: '🛡 Модерация' }), el('button', { textContent: '✕ закрыть', onclick: closeMod })),
+    el('div', { className: 'row1' }, el('h2', { textContent: 'Модерация' }), el('button', { textContent: '✕ закрыть', onclick: closeMod })),
     el('div', { className: 'row1' }, tabBtn('pending', 'Заявки'), tabBtn('approved', 'Опубликованные'),
       el('button', { textContent: '↻ обновить', onclick: () => showMod(modTab) })),
     status);
@@ -469,8 +469,8 @@ function modCard(t) {
     });
     btn('✕ отклонить', 'no', async () => { if (await remove(t)) showMod(modTab); });
   } else {
-    btn('💾 сохранить', 'ok', async () => { await save({}); toast('сохранено'); });
-    btn('🗑 удалить', 'no', async () => { if (await remove(t)) showMod(modTab); });
+    btn('сохранить', 'ok', async () => { await save({}); toast('сохранено'); });
+    btn('удалить', 'no', async () => { if (await remove(t)) showMod(modTab); });
   }
   return card;
 }
