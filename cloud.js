@@ -136,7 +136,13 @@ async function download(t) {
   return parts;
 }
 
-async function fetchTrack(t) {
+const jobs = new Map(); // чтобы один трек не качался дважды
+function fetchTrack(t) {
+  let job = jobs.get(t.id);
+  if (!job) { job = getTrack(t).finally(() => jobs.delete(t.id)); jobs.set(t.id, job); }
+  return job;
+}
+async function getTrack(t) {
   let local = tracks.find(x => x.cid === t.id);
   if (local) return local;
   const parts = await download(t);
@@ -219,6 +225,10 @@ async function upload(t) {
     throw e;
   }
   t.cid = ref.id; saveTrack(t);
+  if (!isAdmin()) return false;
+  // админу модерация не нужна: одобряем после того, как все части загружены
+  await F.updateDoc(ref, { status: 'approved' });
+  return true;
 }
 
 let line = Promise.resolve();
@@ -228,7 +238,7 @@ function send(t) {
   if (sending.has(t)) return;
   sending.add(t);
   line = line.then(async () => {
-    try { await upload(t); toast('«' + t.title + '» отправлен на модерацию ✓', 4000); if (modal.classList.contains('on') && tab !== 'send') show(tab); countPending(); }
+    try { const live = await upload(t); toast('«' + t.title + (live ? '» опубликован ✓' : '» отправлен на модерацию ✓'), 4000); if (modal.classList.contains('on') && tab !== 'send') show(tab); countPending(); }
     catch (e) { toast('не отправлено: ' + errText(e) + '. Повторить: ✎ у трека', 7000); }
     sending.delete(t);
   });
@@ -243,11 +253,12 @@ const artist = el('input', { type: 'text', placeholder: 'Автор', maxLength:
 const genre = el('input', { type: 'text', placeholder: 'Жанр (поможет радио)', maxLength: 40 });
 const coverFile = el('input', { type: 'file', accept: 'image/*', hidden: true });
 const check = el('input', { type: 'checkbox', checked: true });
+const checkText = document.createTextNode(' отправить на модерацию');
 const hint = el('div', { className: 'sm' }), head = el('b');
 const loginBtn = el('button', { className: 'gbtn', textContent: 'войти через Google', onclick: toggleAuth });
 const addBox = el('div', { id: 'add' }, el('div', { className: 'box' }, head, pic,
   el('button', { textContent: 'выбрать обложку', onclick: () => coverFile.click() }), coverFile,
-  title, artist, genre, el('label', {}, check, ' отправить на модерацию'), hint, loginBtn,
+  title, artist, genre, el('label', {}, check, checkText), hint, loginBtn,
   el('button', { textContent: 'сохранить', className: 'go', onclick: () => finish(true) }),
   el('button', { textContent: 'пропустить все', onclick: () => { queue.length = 0; finish(false); } })));
 document.body.append(addBox);
@@ -266,9 +277,10 @@ function paintAdd() {
   if (!edit) return;
   const bad = canSend(edit.t.file);
   check.disabled = !user || !!bad;
+  checkText.textContent = isAdmin() ? ' опубликовать для всех' : ' отправить на модерацию';
   loginBtn.style.display = !user && !bad ? '' : 'none';
   hint.textContent = bad ? 'На модерацию нельзя: ' + bad : !user ? 'Чтобы отправить на модерацию, войди. Иначе трек останется только у тебя.'
-    : 'Трек увидят все после одобрения.';
+    : isAdmin() ? 'Ты админ: трек опубликуется сразу.' : 'Трек увидят все после одобрения.';
 }
 function nextAdd() {
   if (edit) return;
@@ -348,14 +360,36 @@ function paintShared() {
 }
 window.render = () => { baseRender(); paintShared(); };
 
+const tried = new Set();
+let prefetching = false;
+async function prefetch() {
+  if (prefetching) return;
+  prefetching = true;
+  await window.libReady?.catch(() => {});
+  const worker = async () => {
+    for (;;) {
+      const t = shared.find(x => !tried.has(x.id) && !tracks.some(y => y.cid === x.id || sameKey(y) === sameKey(x)));
+      if (!t) return;
+      tried.add(t.id);
+      loading.add(t.id); window.render();
+      try { await fetchTrack(t); }
+      catch (e) { console.warn('не загрузился', t.title, e); }
+      loading.delete(t.id); window.render();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  prefetching = false;
+}
+
 // список обновляется сам, как только модератор одобрил или удалил трек
 function watchShared() {
   F.onSnapshot(F.query(F.collection(db, 'tracks'), F.where('status', '==', 'approved'), F.limit(200)), snap => {
     const old = new Map(shared.map(t => [t.id, t]));
     shared = snap.docs.map(d => ({ id: d.id, ...d.data(), url: old.get(d.id)?.url }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    q('#ver').textContent = 'версия 11 · общих треков: ' + shared.length;
+    q('#ver').textContent = 'версия 12 · общих треков: ' + shared.length;
     window.render();
+    prefetch();
   }, e => toast('общие треки не загрузились: ' + errText(e), 8000));
 }
 window.radioCloud = async () => shared.map(t => ({ cid: t.id, title: t.title, artist: t.artist, genre: t.genre, load: () => fetchTrack(t) }));
@@ -400,6 +434,20 @@ async function countPending() {
   } catch (e) { toast('модерация: ' + errText(e), 6000); }
 }
 setInterval(() => { if (!document.hidden && db) countPending(); }, 60000);
+
+async function approveMine() {
+  if (!isAdmin()) return;
+  try {
+    const snap = await F.getDocs(F.query(F.collection(db, 'tracks'), F.where('uid', '==', user.uid), F.limit(200)));
+    for (const d of snap.docs) {
+      const t = { id: d.id, ...d.data() };
+      // свежие пропускаем: они могут ещё загружаться с другого устройства
+      if (t.status !== 'pending' || Date.now() / 1000 - (t.createdAt?.seconds || 0) < 600) continue;
+      try { await download(t); await F.updateDoc(d.ref, { status: 'approved' }); } catch (_) {}
+    }
+    countPending();
+  } catch (e) { toast('модерация: ' + errText(e), 6000); }
+}
 
 async function showMod(name) {
   modTab = name;
@@ -484,6 +532,6 @@ if (ready) {
     const fb = app.initializeApp(firebaseConfig);
     auth = A.getAuth(fb); db = F.getFirestore(fb);
     watchShared();
-    A.onAuthStateChanged(auth, u => { user = u; paintAuth(); paintAdd(); countPending(); if (!isAdmin()) panel.classList.remove('on'); if (modal.classList.contains('on')) show(tab); });
+    A.onAuthStateChanged(auth, u => { user = u; paintAuth(); paintAdd(); countPending(); approveMine(); if (!isAdmin()) panel.classList.remove('on'); if (modal.classList.contains('on')) show(tab); });
   } catch (e) { toast('не удалось загрузить Firebase: ' + errText(e), 6000); }
 }
