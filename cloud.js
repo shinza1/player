@@ -123,11 +123,18 @@ async function remove(t) {
 }
 
 // скачать части, склеить и добавить в плеер (дальше трек лежит в браузере)
-const download = t => Promise.all(Array.from({ length: t.chunks }, async (_, i) => {
-  const s = await F.getDoc(F.doc(db, 'tracks', t.id, 'chunks', String(i)));
-  if (!s.exists()) throw new Error('файл загружен не полностью');
-  return s.data().data.toUint8Array();
-}));
+async function download(t) {
+  const missing = [];
+  const parts = await Promise.all(Array.from({ length: t.chunks }, async (_, i) => {
+    const s = await F.getDoc(F.doc(db, 'tracks', t.id, 'chunks', String(i)));
+    if (!s.exists()) { missing.push(i); return null; }
+    return s.data().data.toUint8Array();
+  }));
+  if (missing.length) {
+    throw new Error('файл загружен не полностью (не хватает частей: ' + missing.join(', ') + ' из ' + t.chunks + '). Отклони заявку и попроси отправить трек заново');
+  }
+  return parts;
+}
 
 async function fetchTrack(t) {
   let local = tracks.find(x => x.cid === t.id);
@@ -192,13 +199,24 @@ async function upload(t) {
   const cover = await smallCover(t.coverBlob);
   if (cover) data.cover = F.Bytes.fromUint8Array(cover);
   await F.setDoc(ref, data);
-  for (let i = 0; i < chunks; i++) {
-    toast('отправляю «' + t.title + '» ' + (i + 1) + '/' + chunks + ' — не закрывай страницу', 60000);
-    const bytes = new Uint8Array(await f.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer());
-    for (let n = 1; ; n++) {
-      try { await F.setDoc(F.doc(ref, 'chunks', String(i)), { data: F.Bytes.fromUint8Array(bytes) }); break; }
-      catch (e) { if (n === 3) throw e; await new Promise(r => setTimeout(r, 1500 * n)); }
+  try {
+    for (let i = 0; i < chunks; i++) {
+      toast('отправляю «' + t.title + '» ' + (i + 1) + '/' + chunks + ' — не закрывай страницу', 60000);
+      const bytes = new Uint8Array(await f.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer());
+      for (let n = 1; ; n++) {
+        try { await F.setDoc(F.doc(ref, 'chunks', String(i)), { data: F.Bytes.fromUint8Array(bytes) }); break; }
+        catch (e) { if (n === 3) throw e; await new Promise(r => setTimeout(r, 1500 * n)); }
+      }
     }
+  } catch (e) {
+    // загрузка оборвалась — чистим битую заявку, чтобы не висела в модерации
+    try {
+      for (let i = 0; i < chunks; i++) {
+        try { await F.deleteDoc(F.doc(ref, 'chunks', String(i))); } catch (_) {}
+      }
+      await F.deleteDoc(ref);
+    } catch (_) {}
+    throw e;
   }
   t.cid = ref.id; saveTrack(t);
 }
@@ -336,7 +354,7 @@ function watchShared() {
     const old = new Map(shared.map(t => [t.id, t]));
     shared = snap.docs.map(d => ({ id: d.id, ...d.data(), url: old.get(d.id)?.url }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    q('#ver').textContent = 'версия 5 · общих треков: ' + shared.length;
+    q('#ver').textContent = 'версия 6 · общих треков: ' + shared.length;
     window.render();
   }, e => toast('общие треки не загрузились: ' + errText(e), 8000));
 }
@@ -433,8 +451,22 @@ function modCard(t) {
   if (modTab === 'pending') {
     btn('✓ одобрить', 'ok', async b => {
       b.textContent = 'проверяю файл…';
-      try { await download(t); } finally { b.textContent = '✓ одобрить'; }
-      await save({ status: 'approved' }); toast('опубликован ✓'); showMod(modTab); });
+      try {
+        await download(t);
+      } catch (e) {
+        b.textContent = '✓ одобрить';
+        toast(errText(e), 8000);
+        if (String(e.message || e).includes('не полностью') && confirm('Файл битый (загрузка оборвалась). Удалить эту заявку?')) {
+          await remove(t);
+          showMod(modTab);
+        }
+        return;
+      }
+      b.textContent = '✓ одобрить';
+      await save({ status: 'approved' });
+      toast('опубликован ✓');
+      showMod(modTab);
+    });
     btn('✕ отклонить', 'no', async () => { if (await remove(t)) showMod(modTab); });
   } else {
     btn('💾 сохранить', 'ok', async () => { await save({}); toast('сохранено'); });
