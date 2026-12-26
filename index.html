@@ -279,27 +279,59 @@ html.v2 #acct{display:none}html.v2 #v2h .v2r{flex-wrap:wrap;justify-content:flex
 #acct .js-mod{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 8px 22px rgba(239,68,68,.35)}
 [hidden]{display:none!important}
 .cnt{min-width:22px;padding:1px 6px;border-radius:999px;background:#fff;color:#111;font-size:12px}
+
+/* ===== новые кнопки ===== */
+html:not(.v2) #acct button,html:not(.v2) #gear,html:not(.v2) #add2,html:not(.v2) #rdb,html:not(.v2) #dlp,html:not(.v2) .pre button,html:not(.v2) .mini,html:not(.v2) #pa,html:not(.v2) #pstb,html:not(.v2) #sprs button{
+ border:1px solid rgba(167,139,250,.28);border-radius:14px;background:linear-gradient(160deg,rgba(139,92,246,.20),rgba(236,72,153,.08));color:var(--tx);font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 14px rgba(0,0,0,.25);backdrop-filter:blur(10px);transition:transform .2s var(--sp),box-shadow .2s,border-color .2s,background .2s}
+html:not(.v2) #acct button:hover,html:not(.v2) #gear:hover,html:not(.v2) #add2:hover,html:not(.v2) #rdb:hover,html:not(.v2) #dlp:hover,html:not(.v2) .pre button:hover,html:not(.v2) .mini:hover,html:not(.v2) #pa:hover,html:not(.v2) #pstb:hover{transform:translateY(-2px);border-color:rgba(236,72,153,.7);box-shadow:0 8px 22px rgba(168,85,247,.35)}
+html:not(.v2) #acct button{height:44px;padding:0 20px;font-size:15px}
+html:not(.v2) #acct .js-mod{border-color:rgba(251,191,36,.55);background:linear-gradient(160deg,rgba(245,158,11,.28),rgba(239,68,68,.14))!important;box-shadow:0 4px 14px rgba(245,158,11,.2)!important}
+html:not(.v2) .pre button.on,html:not(.v2) #rdb.on,html:not(.v2) #add1,html:not(.v2) #dl,html:not(.v2) #acct .js-auth{background:linear-gradient(135deg,#7c3aed,#db2777)!important;color:#fff!important;border:0;box-shadow:0 8px 24px rgba(168,85,247,.45)!important}
+html:not(.v2) #add1,html:not(.v2) #dl{border-radius:14px;font-weight:700}
+html:not(.v2) #dl{padding:13px}
+html:not(.v2) .mini{width:36px;height:36px;padding:0;display:grid;place-items:center}
+html:not(.v2) #gear,html:not(.v2) #add2,html:not(.v2) #rdb{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+html:not(.v2) #gear{height:44px;flex:none}html:not(.v2) #rdb{height:42px;padding:0 22px;flex:none}
+html:not(.v2) .ctl button:not(.play){background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.22);border-radius:14px}
+html:not(.v2) .ctl button:not(.play):hover{background:rgba(167,139,250,.28);transform:translateY(-2px)}
+html:not(.v2) .ctl .act{background:linear-gradient(135deg,#7c3aed,#db2777)!important;color:#fff!important}
+html:not(.v2) .ctl .play{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;box-shadow:0 12px 32px rgba(168,85,247,.55)}
+.th button{font-size:0!important;display:grid;place-items:center;height:34px}
+.th button::before{content:"";width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.th [data-t=dark]::before{background:#000}.th [data-t=gray]::before{background:#666873}.th [data-t=white]::before{background:#fff}
+.th [data-t=rainbow]::before{background:conic-gradient(#ff5f8f,#ffb454,#5dffb0,#58c8ff,#9d7bff,#ff5f8f)}
+.th [data-t=custom]::before{background:linear-gradient(135deg,#8b5cf6,#ec4899)}
+.th [data-t=cover]::before{background:radial-gradient(circle,#fff 18%,#b91c1c 22%,#450a0a)}
+html:not(.v2) #kpb{border:1px solid rgba(167,139,250,.28);background:rgba(139,92,246,.14)}html:not(.v2) #kpb.on{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:0}
+#ver{font-size:11px;color:var(--mu);text-align:center;margin-top:8px;text-transform:none}
+html:not(.v2) #acct .js-auth::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%278%27%20r%3D%274%27/%3E%3Cpath%20d%3D%27M4%2021c1-4%204-6%208-6s7%202%208%206%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%278%27%20r%3D%274%27/%3E%3Cpath%20d%3D%27M4%2021c1-4%204-6%208-6s7%202%208%206%27/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(.v2) #acct .js-lib::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M3%2012h18M12%203c3%203%203%2015%200%2018M12%203c-3%203-3%2015%200%2018%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M3%2012h18M12%203c3%203%203%2015%200%2018M12%203c-3%203-3%2015%200%2018%27/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(.v2) #acct .js-mod::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l8%203v6c0%205-4%208-8%209-4-1-8-4-8-9V6z%27/%3E%3Cpath%20d%3D%27m9%2012%202%202%204-4%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l8%203v6c0%205-4%208-8%209-4-1-8-4-8-9V6z%27/%3E%3Cpath%20d%3D%27m9%2012%202%202%204-4%27/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(.v2) #rdb::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%272%27/%3E%3Cpath%20d%3D%27M7.8%2016.2a6%206%200%200%201%200-8.4M16.2%207.8a6%206%200%200%201%200%208.4M4.9%2019.1a10%2010%200%200%201%200-14.2M19.1%204.9a10%2010%200%200%201%200%2014.2%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%272%27/%3E%3Cpath%20d%3D%27M7.8%2016.2a6%206%200%200%201%200-8.4M16.2%207.8a6%206%200%200%201%200%208.4M4.9%2019.1a10%2010%200%200%201%200-14.2M19.1%204.9a10%2010%200%200%201%200%2014.2%27/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(.v2) #gear::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h10M18%206h2M4%2012h4M12%2012h8M4%2018h12%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%276%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2712%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%2718%27%20r%3D%272%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h10M18%206h2M4%2012h4M12%2012h8M4%2018h12%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%276%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%2712%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%2718%27%20r%3D%272%27/%3E%3C/svg%3E") center/contain no-repeat}
+html:not(.v2) #add2::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%207a2%202%200%200%201%202-2h4l2%202h8a2%202%200%200%201%202%202v8a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%207a2%202%200%200%201%202-2h4l2%202h8a2%202%200%200%201%202%202v8a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2z%27/%3E%3C/svg%3E") center/contain no-repeat}
 </style></head><body>
 <div id="intro" aria-hidden="true"><div class="pn t"></div><div class="pn b"></div><div class="orb"></div><div class="mid"><div class="logo"><span class="l" style="--i:0">P</span><span class="l" style="--i:1">A</span><span class="l" style="--i:2">T</span><span class="l" style="--i:3">R</span><span class="l" style="--i:4">I</span><span class="l" style="--i:5">C</span><span class="l" style="--i:6">K</span>&nbsp;<span class="rb">JANE</span></div><div class="bar"><i></i></div><div class="tag">XD · music player</div></div></div>
 <div id="fl"></div>
 
 <div id="pulse"></div>
 <div id="v2h"><div class="lgw"><b>XD</b><i>player</i></div><div class="v2r"><button id="v2lib">библиотека</button><button id="v2eq">эквалайзер</button><button id="v2set">меню</button><button class="js-mod" hidden>модерация <b class="cnt" hidden></b></button><button class="js-lib">общая</button><button class="js-auth">войти</button></div></div>
-<div id="acct"><button class="js-mod" hidden>🛡 модерация <b class="cnt" hidden></b></button><button class="js-lib">🌍 общая музыка</button><button class="js-auth">🔑 войти через Google</button></div>
+<div id="acct"><button class="js-mod" hidden>модерация <b class="cnt" hidden></b></button><button class="js-lib">общая музыка</button><button class="js-auth">войти через Google</button></div>
 <div class="app">
 <aside class="card">
 <h1>♫ XD</h1><div class="th"><button data-t="dark">⚫</button><button data-t="gray">🔘</button><button data-t="white">⚪</button><button data-t="rainbow">🌈</button><button data-t="custom">🎨</button><button data-t="cover" title="под цвет обложки">🖼</button></div>
-<button id="gear" style="width:100%;margin-bottom:12px">⚙ настройки</button>
+<button id="gear" style="width:100%;margin-bottom:12px">настройки</button>
 <h3>Библиотека</h3>
 <div id="pls"></div>
 <div class="new"><input type="text" id="pn" placeholder="Новый плейлист"><button id="pa">+</button></div>
 <div id="tg"><b>Музыка из Telegram:</b> в Telegram Desktop откройте «Избранное» → ⋮ → «Экспорт истории чата» → только музыка, и перетащите файлы сюда.</div>
 <div class="row" style="margin-top:10px"><input type="text" id="pst" placeholder="вставь треки сюда (зажми → «Вставить»)" style="text-transform:none"><button id="pstb" title="вставить из буфера">📋</button></div>
 <div class="drop" id="drop">⬇ Перетащи песни сюда<br>или нажми, чтобы выбрать</div>
+<div id="ver">версия 3 · общие треки: не загружены</div>
 <input type="file" id="fi" multiple hidden><input type="file" id="fd" webkitdirectory multiple hidden>
 </aside>
 <main class="card main">
-<div class="head"><b id="ptitle">Все треки</b><span style="display:flex;gap:8px;align-items:center"><span id="pcount"></span><button id="add1">＋ добавить музыку</button><button id="add2" class="desk">📁 папку</button><button id="dlp" style="display:none">⬇ скачать плейлист</button></span></div>
+<div class="head"><b id="ptitle">Все треки</b><span style="display:flex;gap:8px;align-items:center"><span id="pcount"></span><button id="add1">＋ добавить музыку</button><button id="add2" class="desk">папку</button><button id="dlp" style="display:none">⬇ скачать плейлист</button></span></div>
 <div class="list" id="list"></div>
 </main>
 <aside class="card side">
@@ -308,7 +340,7 @@ html.v2 #acct{display:none}html.v2 #v2h .v2r{flex-wrap:wrap;justify-content:flex
 <canvas id="cv" width="300" height="60"></canvas>
 <div class="seek"><span id="cur">0:00</span><input type="range" id="sk" min="0" max="1000" value="0"><span id="dur">0:00</span></div>
 <div class="ctl"><button id="sh" title="Перемешать">🔀</button><button id="pv">⏮</button><button class="play" id="pp">▶</button><button id="nx">⏭</button><button id="rp" title="Повтор">🔁</button></div>
-<button id="rdb" title="играет похожее на то, что ты слушаешь">📻 радио</button>
+<button id="rdb" title="играет похожее на то, что ты слушаешь">радио</button>
 <div class="vol">🔊<input type="range" id="vl" min="0" max="100" value="80"></div>
 <div class="eq"><h3>скорость и звук</h3>
 <div class="bass"><span>⏩ Скорость</span><input type="range" id="sp" min="50" max="200" value="100"><span id="spv">1.00x</span></div>
@@ -813,5 +845,5 @@ $('rdb').onclick=()=>{radio=!radio;$('rdb').classList.toggle('on',radio);rdNext=
 document.querySelectorAll('.js-auth,.js-lib').forEach(b=>b.onclick=()=>toast('cloud.js не загрузился: залей все файлы в один репозиторий и открой сайт по https-ссылке',7000));
 render();
 </script>
-<script type="module" src="cloud.js"></script>
+<script type="module" src="cloud.js?v=3"></script>
 </body></html>

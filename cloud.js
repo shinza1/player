@@ -50,7 +50,7 @@ all('.js-auth').forEach(x => x.onclick = toggleAuth);
 function paintAuth() {
   const name = user && (user.displayName || user.email);
   inBtn.textContent = user ? 'выйти' : 'войти через Google';
-  all('#acct .js-auth').forEach(x => x.textContent = user ? '👤 ' + name + ' · выйти' : '🔑 войти через Google');
+  all('#acct .js-auth').forEach(x => x.textContent = user ? name + ' · выйти' : 'войти через Google');
   all('#v2h .js-auth').forEach(x => x.textContent = user ? 'выйти' : 'войти');
   who.textContent = user ? name + (isAdmin() ? ' · модератор' : '') : 'Общая музыка';
 }
@@ -329,6 +329,7 @@ function watchShared() {
     const old = new Map(shared.map(t => [t.id, t]));
     shared = snap.docs.map(d => ({ id: d.id, ...d.data(), url: old.get(d.id)?.url }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    q('#ver').textContent = 'версия 3 · общих треков: ' + shared.length;
     window.render();
   }, e => toast('общие треки не загрузились: ' + errText(e), 8000));
 }
