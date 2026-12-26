@@ -68,10 +68,9 @@ async function toggleAuth() {
 
 function show(name) {
   tab = name;
-  if ((name === 'mod' && !isAdmin()) || ((name === 'send' || name === 'mine') && !user)) tab = 'lib';
+  if (((name === 'send' || name === 'mine') && !user)) tab = 'lib';
   const list = [['lib', 'Все треки']];
   if (user) list.push(['send', 'Отправить'], ['mine', 'Мои заявки']);
-  if (isAdmin()) list.push(['mod', 'Модерация']);
   tabsBox.replaceChildren(...list.map(([k, n]) => el('button', { textContent: n, className: k === tab ? 'on' : '', onclick: () => show(k) })));
   const my = ++gen;
   body.replaceChildren();
@@ -85,13 +84,14 @@ function show(name) {
 async function listTracks(my) {
   body.append(el('div', { textContent: 'Загружаю…' }));
   try {
-    const cond = tab === 'mine' ? F.where('uid', '==', user.uid) : F.where('status', '==', tab === 'mod' ? 'pending' : 'approved');
+    const cond = tab === 'mine' ? F.where('uid', '==', user.uid) : F.where('status', '==', 'approved');
     const snap = await F.getDocs(F.query(F.collection(db, 'tracks'), cond, F.limit(200)));
     if (my !== gen) return;
     const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     body.replaceChildren(...docs.map(item));
-    if (!docs.length) body.append(el('div', { textContent: tab === 'mod' ? 'Заявок нет' : 'Пока пусто' }));
+    if (!docs.length) body.append(el('div', { textContent: 'Пока пусто' }));
+    if (user) body.append(el('div', { className: 'sm', textContent: 'Ты вошёл как ' + user.email }));
     if (!user && tab === 'lib') body.append(el('div', { className: 'sm', textContent: 'Войди через Google, чтобы отправить свой трек.' }));
   } catch (e) { if (my === gen) body.replaceChildren(el('div', { textContent: 'Ошибка: ' + errText(e) })); }
 }
@@ -109,31 +109,30 @@ function item(t) {
     b.onclick = async () => { b.disabled = true; try { await fn(b); } catch (e) { toast(errText(e), 5000); } b.disabled = false; };
     btns.append(b);
   };
-  if (tab !== 'mine') btn(tab === 'mod' ? '▶ прослушать' : '▶ слушать', b => listen(t, b));
-  if (tab === 'mod') {
-    btn('✅ одобрить', async () => { await F.updateDoc(F.doc(db, 'tracks', t.id), { status: 'approved' }); toast('одобрено'); show('mod'); });
-    btn('✕ отклонить', () => remove(t));
-  }
-  if (tab === 'lib' && isAdmin()) btn('🗑', () => remove(t));
+  if (tab !== 'mine') btn('▶ слушать', b => listen(t, b));
+  if (tab === 'lib' && isAdmin()) btn('🗑', async () => { if (await remove(t)) show(tab); });
   return el('div', { className: 'it' }, pic, info, btns);
 }
 
 async function remove(t) {
-  if (!confirm('Удалить «' + t.title + '» насовсем?')) return;
+  if (!confirm('Удалить «' + t.title + '» насовсем?')) return false;
   for (let i = 0; i < t.chunks; i++) await F.deleteDoc(F.doc(db, 'tracks', t.id, 'chunks', String(i)));
   await F.deleteDoc(F.doc(db, 'tracks', t.id));
-  toast('удалено'); show(tab);
+  cache = null; toast('удалено');
+  return true;
 }
 
 // скачать части, склеить и добавить в плеер (дальше трек лежит в браузере)
+const download = t => Promise.all(Array.from({ length: t.chunks }, async (_, i) => {
+  const s = await F.getDoc(F.doc(db, 'tracks', t.id, 'chunks', String(i)));
+  if (!s.exists()) throw new Error('файл загружен не полностью');
+  return s.data().data.toUint8Array();
+}));
+
 async function fetchTrack(t) {
   let local = tracks.find(x => x.cid === t.id);
   if (local) return local;
-  const parts = await Promise.all(Array.from({ length: t.chunks }, async (_, i) => {
-    const s = await F.getDoc(F.doc(db, 'tracks', t.id, 'chunks', String(i)));
-    if (!s.exists()) throw new Error('файл загружен не полностью');
-    return s.data().data.toUint8Array();
-  }));
+  const parts = await download(t);
   local = tracks.find(x => x.cid === t.id);
   if (local) return local;
   const file = new File(parts, t.title.replace(/[\\/:*?"<>|]/g, '') || 'track', { type: t.type });
@@ -147,7 +146,7 @@ async function fetchTrack(t) {
 async function listen(t, b) {
   b.textContent = 'загружаю…';
   const local = await fetchTrack(t);
-  b.textContent = tab === 'mod' ? '▶ прослушать' : '▶ слушать';
+  b.textContent = '▶ слушать';
   qv = 'all'; play(tracks.indexOf(local));
 }
 
@@ -206,7 +205,7 @@ function send(t) {
   if (sending.has(t)) return;
   sending.add(t);
   line = line.then(async () => {
-    try { await upload(t); toast('«' + t.title + '» отправлен на модерацию ✓', 4000); if (modal.classList.contains('on') && tab !== 'send') show(tab); }
+    try { await upload(t); toast('«' + t.title + '» отправлен на модерацию ✓', 4000); if (modal.classList.contains('on') && tab !== 'send') show(tab); countPending(); }
     catch (e) { toast('не отправлено: ' + errText(e) + '. Повторить: ✎ у трека', 7000); }
     sending.delete(t);
   });
@@ -300,6 +299,105 @@ window.radioCloud = async () => {
   return cache.map(t => ({ cid: t.id, title: t.title, artist: t.artist, genre: t.genre, load: () => fetchTrack(t) }));
 };
 
+// ---------- отдельный раздел модерации ----------
+document.head.append(el('style', { textContent: `
+#mod{position:fixed;inset:0;z-index:48;background:radial-gradient(ellipse at 50% -10%,#2a1650,#08070c 60%);color:#fff;display:none;overflow-y:auto;text-transform:none}
+#mod.on{display:block}
+#mod .in{max-width:860px;margin:auto;padding:22px 16px 80px;display:flex;flex-direction:column;gap:14px}
+#mod h2{font-size:30px;flex:1}
+#mod .row1,#mod .acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#mod .card2{display:flex;gap:16px;padding:16px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);flex-wrap:wrap}
+#mod .pic2{width:110px;height:110px;border-radius:16px;object-fit:cover;background:#ffffff14;display:grid;place-items:center;font-size:40px}
+#mod .info{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
+#mod input{width:100%;background:#0006;color:#fff;border:1px solid #ffffff1f;border-radius:12px;padding:10px 12px;font-size:16px;text-transform:none}
+#mod .sm{font-size:12px;color:#b4a8d6;overflow-wrap:anywhere}
+#mod audio{width:100%}
+#mod button,#cl button,#add button{border:0;border-radius:999px;padding:11px 20px;font-weight:600;transition:transform .2s,filter .2s}
+#mod button{background:#ffffff1c;color:#fff;box-shadow:none;font-size:15px}
+#mod button:hover,#cl button:hover,#add button:hover{transform:translateY(-2px);filter:brightness(1.2)}
+#mod button.ok{background:linear-gradient(135deg,#22c55e,#10b981)}
+#mod button.no{background:linear-gradient(135deg,#ef4444,#be123c)}
+#mod button.on{background:#fff;color:#111}
+#cl .tabs .on,#add .go{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff}
+` }));
+
+let modTab = 'pending', modGen = 0;
+const modList = el('div', { className: 'in' });
+const panel = el('div', { id: 'mod' }, modList);
+document.body.append(panel);
+const closeMod = () => { panel.classList.remove('on'); panel.querySelectorAll('audio').forEach(a => a.pause()); };
+all('.js-mod').forEach(x => x.onclick = () => { panel.classList.add('on'); showMod('pending'); });
+
+const pendingQuery = status => F.query(F.collection(db, 'tracks'), F.where('status', '==', status), F.limit(200));
+
+async function countPending() {
+  all('.js-mod').forEach(x => x.hidden = !isAdmin());
+  if (!isAdmin()) return;
+  try {
+    const n = (await F.getDocs(pendingQuery('pending'))).docs.length;
+    all('.js-mod .cnt').forEach(x => { x.textContent = n; x.hidden = !n; });
+  } catch (e) { toast('модерация: ' + errText(e), 6000); }
+}
+setInterval(() => { if (!document.hidden && db) countPending(); }, 60000);
+
+async function showMod(name) {
+  modTab = name;
+  const my = ++modGen;
+  panel.querySelectorAll('audio').forEach(a => a.pause());
+  const tabBtn = (k, n) => el('button', { textContent: n, className: k === modTab ? 'on' : '', onclick: () => showMod(k) });
+  const status = el('div', { textContent: 'Загружаю…' });
+  modList.replaceChildren(
+    el('div', { className: 'row1' }, el('h2', { textContent: '🛡 Модерация' }), el('button', { textContent: '✕ закрыть', onclick: closeMod })),
+    el('div', { className: 'row1' }, tabBtn('pending', 'Заявки'), tabBtn('approved', 'Опубликованные'),
+      el('button', { textContent: '↻ обновить', onclick: () => showMod(modTab) })),
+    status);
+  try {
+    const snap = await F.getDocs(pendingQuery(name));
+    if (my !== modGen) return;
+    const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    status.textContent = docs.length ? 'Треков: ' + docs.length : name === 'pending' ? 'Новых заявок нет 🎉' : 'Пока ничего не опубликовано';
+    modList.append(...docs.map(modCard));
+    countPending();
+  } catch (e) { status.textContent = 'Ошибка: ' + errText(e); }
+}
+
+function modCard(t) {
+  const pic = t.cover
+    ? el('img', { className: 'pic2', src: URL.createObjectURL(new Blob([t.cover.toUint8Array()], { type: 'image/jpeg' })), alt: '' })
+    : el('div', { className: 'pic2', textContent: '♪' });
+  const name = el('input', { value: t.title, maxLength: 120 }), author = el('input', { value: t.artist, maxLength: 120 });
+  const player = el('div'), acts = el('div', { className: 'acts' });
+  const card = el('div', { className: 'card2' }, pic, el('div', { className: 'info' }, name, author,
+    el('div', { className: 'sm', textContent: 'от ' + t.by + ' · ' + (t.size / 1048576).toFixed(1) + ' МБ' + (t.genre ? ' · ' + t.genre : '') }),
+    player, acts));
+  const btn = (text, cls, fn) => {
+    const b = el('button', { textContent: text, className: cls });
+    b.onclick = async () => { b.disabled = true; try { await fn(b); } catch (e) { toast(errText(e), 6000); } b.disabled = false; };
+    acts.append(b);
+  };
+  btn('▶ прослушать', '', async b => {
+    if (player.firstChild) return player.firstChild.play();
+    b.textContent = 'загружаю…';
+    try {
+      const a = el('audio', { controls: true, src: URL.createObjectURL(new Blob(await download(t), { type: t.type })) });
+      player.append(a); au.pause(); a.play();
+    } finally { b.textContent = '▶ прослушать'; }
+  });
+  const save = async (extra) => {
+    await F.updateDoc(F.doc(db, 'tracks', t.id), { title: name.value.trim() || t.title, artist: author.value.trim() || t.artist, ...extra });
+    cache = null;
+  };
+  if (modTab === 'pending') {
+    btn('✓ одобрить', 'ok', async () => { await save({ status: 'approved' }); toast('опубликован ✓'); showMod(modTab); });
+    btn('✕ отклонить', 'no', async () => { if (await remove(t)) showMod(modTab); });
+  } else {
+    btn('💾 сохранить', 'ok', async () => { await save({}); toast('сохранено'); });
+    btn('🗑 удалить', 'no', async () => { if (await remove(t)) showMod(modTab); });
+  }
+  return card;
+}
+
 // ---------- запуск ----------
 paintAuth();
 if (ready) {
@@ -308,6 +406,6 @@ if (ready) {
     A = a; F = f;
     const fb = app.initializeApp(firebaseConfig);
     auth = A.getAuth(fb); db = F.getFirestore(fb);
-    A.onAuthStateChanged(auth, u => { user = u; paintAuth(); paintAdd(); if (modal.classList.contains('on')) show(tab); });
+    A.onAuthStateChanged(auth, u => { user = u; paintAuth(); paintAdd(); countPending(); if (!isAdmin()) panel.classList.remove('on'); if (modal.classList.contains('on')) show(tab); });
   } catch (e) { toast('не удалось загрузить Firebase: ' + errText(e), 6000); }
 }

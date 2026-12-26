@@ -271,13 +271,21 @@ html.v2 #acct{display:none}html.v2 #v2h .v2r{flex-wrap:wrap;justify-content:flex
 @media(min-width:1001px){html:not(.v2) .app{height:calc(100vh - 54px)}}
 #rdb{margin-bottom:10px;border-radius:999px;padding:9px 18px}#rdb.on{background:var(--a);color:var(--on)}
 @media(max-width:700px){html.v2 #v2lib{display:none}html.v2 #v2h .v2r{gap:6px}html.v2 #v2h .v2r button{padding:6px 11px;font-size:13px}}
+
+/* кнопки */
+#acct button,#rdb{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;font-weight:600;color:#fff;background:linear-gradient(180deg,#2c2c35,#1b1b22);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 18px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s,filter .2s}
+#acct button:hover,#rdb:hover{transform:translateY(-2px);filter:brightness(1.18)}
+#acct .js-auth,#rdb.on,#add1{background:linear-gradient(135deg,#8b5cf6,#ec4899)!important;color:#fff!important;box-shadow:0 8px 22px rgba(168,85,247,.45)!important}
+#acct .js-mod{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 8px 22px rgba(239,68,68,.35)}
+[hidden]{display:none!important}
+.cnt{min-width:22px;padding:1px 6px;border-radius:999px;background:#fff;color:#111;font-size:12px}
 </style></head><body>
 <div id="intro" aria-hidden="true"><div class="pn t"></div><div class="pn b"></div><div class="orb"></div><div class="mid"><div class="logo"><span class="l" style="--i:0">P</span><span class="l" style="--i:1">A</span><span class="l" style="--i:2">T</span><span class="l" style="--i:3">R</span><span class="l" style="--i:4">I</span><span class="l" style="--i:5">C</span><span class="l" style="--i:6">K</span>&nbsp;<span class="rb">JANE</span></div><div class="bar"><i></i></div><div class="tag">XD · music player</div></div></div>
 <div id="fl"></div>
 
 <div id="pulse"></div>
-<div id="v2h"><div class="lgw"><b>XD</b><i>player</i></div><div class="v2r"><button id="v2lib">библиотека</button><button id="v2eq">эквалайзер</button><button id="v2set">меню</button><button class="js-lib">общая</button><button class="js-auth">войти</button></div></div>
-<div id="acct"><button class="js-lib">🌍 общая музыка</button><button class="js-auth">🔑 войти через Google</button></div>
+<div id="v2h"><div class="lgw"><b>XD</b><i>player</i></div><div class="v2r"><button id="v2lib">библиотека</button><button id="v2eq">эквалайзер</button><button id="v2set">меню</button><button class="js-mod" hidden>модерация <b class="cnt" hidden></b></button><button class="js-lib">общая</button><button class="js-auth">войти</button></div></div>
+<div id="acct"><button class="js-mod" hidden>🛡 модерация <b class="cnt" hidden></b></button><button class="js-lib">🌍 общая музыка</button><button class="js-auth">🔑 войти через Google</button></div>
 <div class="app">
 <aside class="card">
 <h1>♫ XD</h1><div class="th"><button data-t="dark">⚫</button><button data-t="gray">🔘</button><button data-t="white">⚪</button><button data-t="rainbow">🌈</button><button data-t="custom">🎨</button><button data-t="cover" title="под цвет обложки">🖼</button></div>
