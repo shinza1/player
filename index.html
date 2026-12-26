@@ -327,7 +327,7 @@ html:not(.v2) #add2::before{content:"";width:18px;height:18px;flex:none;backgrou
 <div id="tg"><b>Музыка из Telegram:</b> в Telegram Desktop откройте «Избранное» → ⋮ → «Экспорт истории чата» → только музыка, и перетащите файлы сюда.</div>
 <div class="row" style="margin-top:10px"><input type="text" id="pst" placeholder="вставь треки сюда (зажми → «Вставить»)" style="text-transform:none"><button id="pstb" title="вставить из буфера">📋</button></div>
 <div class="drop" id="drop">⬇ Перетащи песни сюда<br>или нажми, чтобы выбрать</div>
-<div id="ver">версия 3 · общие треки: не загружены</div>
+<div id="ver">версия 5 · общие треки: не загружены</div>
 <input type="file" id="fi" multiple hidden><input type="file" id="fd" webkitdirectory multiple hidden>
 </aside>
 <main class="card main">
@@ -845,5 +845,5 @@ $('rdb').onclick=()=>{radio=!radio;$('rdb').classList.toggle('on',radio);rdNext=
 document.querySelectorAll('.js-auth,.js-lib').forEach(b=>b.onclick=()=>toast('cloud.js не загрузился: залей все файлы в один репозиторий и открой сайт по https-ссылке',7000));
 render();
 </script>
-<script type="module" src="cloud.js?v=3"></script>
+<script type="module" src="cloud.js?v=5"></script>
 </body></html>

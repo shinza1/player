@@ -182,6 +182,7 @@ async function upload(t) {
   const f = t.file, bad = canSend(f);
   if (bad) throw new Error(bad);
   if (!user) throw new Error('сначала войди через Google');
+  if (shared.some(x => sameKey(x) === sameKey(t))) throw new Error('такой трек уже есть в общей библиотеке');
   const dur = await duration(f);
   if (dur === null) throw new Error('браузер не смог открыть этот файл');
   const chunks = Math.ceil(f.size / CHUNK), ref = F.doc(F.collection(db, 'tracks'));
@@ -192,15 +193,19 @@ async function upload(t) {
   if (cover) data.cover = F.Bytes.fromUint8Array(cover);
   await F.setDoc(ref, data);
   for (let i = 0; i < chunks; i++) {
-    toast('отправляю «' + t.title + '» ' + (i + 1) + '/' + chunks, 8000);
+    toast('отправляю «' + t.title + '» ' + (i + 1) + '/' + chunks + ' — не закрывай страницу', 60000);
     const bytes = new Uint8Array(await f.slice(i * CHUNK, (i + 1) * CHUNK).arrayBuffer());
-    await F.setDoc(F.doc(ref, 'chunks', String(i)), { data: F.Bytes.fromUint8Array(bytes) });
+    for (let n = 1; ; n++) {
+      try { await F.setDoc(F.doc(ref, 'chunks', String(i)), { data: F.Bytes.fromUint8Array(bytes) }); break; }
+      catch (e) { if (n === 3) throw e; await new Promise(r => setTimeout(r, 1500 * n)); }
+    }
   }
   t.cid = ref.id; saveTrack(t);
 }
 
 let line = Promise.resolve();
 const sending = new Set();
+addEventListener('beforeunload', e => { if (sending.size) { e.preventDefault(); e.returnValue = ''; } });
 function send(t) {
   if (sending.has(t)) return;
   sending.add(t);
@@ -279,7 +284,7 @@ q('#mdl').before(el('button', { textContent: '📤 отправить на мо�
   const t = ed;
   if (!t) return;
   if (!user) return toast('сначала войди через Google');
-  if (t.cid) return toast('этот трек уже отправлен или есть в общей библиотеке');
+  if (t.cid && shared.some(x => x.id === t.cid)) return toast('этот трек уже есть в общей библиотеке');
   q('#ms').click(); send(t);
 } }));
 
@@ -291,12 +296,14 @@ function sendForm() {
 // ---------- одобренные треки прямо в главном списке ----------
 let shared = [];
 const loading = new Set();
+const sameKey = t => (String(t.artist).trim() + '|' + String(t.title).trim()).toLowerCase();
 const baseRender = window.render;
 
 function paintShared() {
   if (view !== 'all') return;
-  const have = new Set(tracks.map(x => x.cid));
-  const extra = shared.filter(t => !have.has(t.id));
+  // не показываем то, что уже есть в списке (по id или по «автор + название»)
+  const have = new Set(tracks.map(x => x.cid)), names = new Set(tracks.map(sameKey));
+  const extra = shared.filter(t => !have.has(t.id) && !names.has(sameKey(t)) && names.add(sameKey(t)));
   if (!extra.length) return;
   const list = q('#list');
   list.querySelector('.empty')?.remove();
@@ -329,7 +336,7 @@ function watchShared() {
     const old = new Map(shared.map(t => [t.id, t]));
     shared = snap.docs.map(d => ({ id: d.id, ...d.data(), url: old.get(d.id)?.url }))
       .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    q('#ver').textContent = 'версия 3 · общих треков: ' + shared.length;
+    q('#ver').textContent = 'версия 5 · общих треков: ' + shared.length;
     window.render();
   }, e => toast('общие треки не загрузились: ' + errText(e), 8000));
 }
@@ -424,7 +431,10 @@ function modCard(t) {
     await F.updateDoc(F.doc(db, 'tracks', t.id), { title: name.value.trim() || t.title, artist: author.value.trim() || t.artist, ...extra });
   };
   if (modTab === 'pending') {
-    btn('✓ одобрить', 'ok', async () => { await save({ status: 'approved' }); toast('опубликован ✓'); showMod(modTab); });
+    btn('✓ одобрить', 'ok', async b => {
+      b.textContent = 'проверяю файл…';
+      try { await download(t); } finally { b.textContent = '✓ одобрить'; }
+      await save({ status: 'approved' }); toast('опубликован ✓'); showMod(modTab); });
     btn('✕ отклонить', 'no', async () => { if (await remove(t)) showMod(modTab); });
   } else {
     btn('💾 сохранить', 'ok', async () => { await save({}); toast('сохранено'); });
